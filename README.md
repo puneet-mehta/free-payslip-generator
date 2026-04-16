@@ -6,6 +6,8 @@ Create professional payslips instantly in your browser — no sign-up, no server
 
 🔗 [https://puneet-mehta.github.io/free-payslip-generator](https://puneet-mehta.github.io/free-payslip-generator)
 
+[![Free Payslip Generator](https://api.microlink.io?url=https://puneet-mehta.github.io/free-payslip-generator/&screenshot=true&meta=false&embed=screenshot.url)](https://puneet-mehta.github.io/free-payslip-generator/)
+
 ## Features
 
 - **100% client-side** — all data stays in your browser, nothing is uploaded or stored
