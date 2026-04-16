@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Payslip Generator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; font-size: 14px; }
+.page-wrap { max-width: 900px; margin: 32px auto; padding: 0 16px 60px; }
+.card { background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; padding: 32px 40px; }
+
+/* Header */
+.header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+.logo-upload-box { width: 110px; height: 90px; border: 1.5px dashed #aaa; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; gap: 4px; flex-shrink: 0; overflow: hidden; position: relative; }
+.logo-upload-box img.logo-preview { width: 100%; height: 100%; object-fit: contain; }
+.logo-upload-box .upload-icon { font-size: 22px; color: #5a9fd4; }
+.logo-upload-box .upload-label { font-size: 12px; color: #5a9fd4; }
+.logo-info { margin-left: 12px; }
+.logo-info p { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.logo-info small { font-size: 11px; color: #888; line-height: 1.5; display: block; }
+.logo-area { display: flex; align-items: flex-start; }
+#logoInput { display: none; }
+.payslip-month-block { text-align: right; }
+.payslip-month-block .month-label { font-size: 12px; color: #666; margin-bottom: 4px; }
+.payslip-month-block .month-display { font-size: 22px; font-weight: 700; color: #222; }
+.month-input-wrap { position: relative; }
+.month-input-wrap input[type="month"] { position: absolute; opacity: 0; width: 100%; height: 100%; top: 0; left: 0; cursor: pointer; }
+
+/* Company section */
+.company-section { margin-bottom: 28px; }
+.field-underline { border: none; border-bottom: 1px solid #ccc; outline: none; font-size: 14px; color: #333; padding: 4px 2px; width: 280px; display: block; margin-bottom: 10px; background: transparent; }
+.field-underline::placeholder { color: #aaa; }
+.field-static { font-size: 14px; color: #555; margin-bottom: 4px; padding: 4px 2px; }
+textarea.field-underline { resize: none; overflow: hidden; line-height: 1.5; min-height: 26px; border-bottom: 1px solid #ccc; font-family: inherit; }
+
+/* Section header */
+.section-header { font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+.section-header .req { color: #e05c41; margin-left: 4px; }
+
+/* Employee Pay Summary */
+.emp-summary { margin-bottom: 28px; }
+.emp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-bottom: 12px; }
+.emp-field-row { display: flex; align-items: center; gap: 0; }
+.emp-field-label { font-size: 13px; color: #555; width: 130px; flex-shrink: 0; }
+.emp-field-colon { color: #555; margin: 0 8px; }
+.emp-field-value { flex: 1; border: none; border-bottom: 1px solid #ccc; outline: none; font-size: 13px; padding: 3px 2px; background: transparent; min-width: 0; }
+.emp-field-value.bold-val { font-weight: 700; }
+.emp-field-value::placeholder { color: #aaa; font-weight: 400; }
+.emp-field-static { font-size: 13px; font-weight: 700; }
+.add-link { color: #f47458; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; border: none; background: none; padding: 0; margin-top: 4px; }
+.add-link:hover { text-decoration: underline; }
+.add-link .plus { font-size: 16px; font-weight: 700; background: #f47458; color: #fff; border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+
+/* Custom fields */
+.custom-field-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.custom-field-row input { border: none; border-bottom: 1px solid #ccc; outline: none; font-size: 13px; padding: 3px 2px; background: transparent; }
+.custom-field-row .cf-label { width: 130px; }
+.custom-field-row .cf-value { flex: 1; }
+.del-btn { background: none; border: none; color: #bbb; cursor: pointer; font-size: 16px; padding: 0 4px; }
+.del-btn:hover { color: #e05c41; }
+
+/* Income Details */
+.income-section { margin-bottom: 24px; }
+.income-table-wrap { border: 1px solid #e0e0e0; border-radius: 2px; }
+.income-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.income-col { padding: 0; }
+.income-col:first-child { border-right: 1px solid #e0e0e0; }
+.income-col-header { display: grid; grid-template-columns: 1fr auto; padding: 10px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #e0e0e0; color: #444; }
+.income-row { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 8px 14px; border-bottom: 1px solid #f0f0f0; gap: 8px; }
+.income-row input.earning-name { border: none; border-bottom: 1px solid #ccc; outline: none; font-size: 13px; padding: 2px; background: transparent; width: 100%; }
+.income-row input.earning-amount { border: none; border-bottom: 1px solid #ccc; outline: none; font-size: 13px; padding: 2px; background: transparent; width: 80px; text-align: right; }
+.income-row.static-row input.earning-name { border: none; color: #333; }
+.income-row-label { font-size: 13px; color: #444; }
+.add-row { padding: 8px 14px; border-bottom: 1px solid #f0f0f0; }
+.income-total-row { display: grid; grid-template-columns: 1fr auto; padding: 10px 14px; font-size: 13px; font-weight: 600; background: #fafafa; border-top: 1px solid #e0e0e0; }
+.income-total-row span:last-child { font-weight: 700; }
+
+/* Net Payable */
+.net-payable-section { border: 1px solid #e0e0e0; border-radius: 2px; padding: 16px 20px; margin-bottom: 28px; display: flex; align-items: center; justify-content: space-between; }
+.net-payable-left .net-title { font-size: 15px; font-weight: 500; margin-bottom: 3px; }
+.net-payable-left .net-sub { font-size: 11px; color: #888; }
+.net-payable-right { text-align: right; }
+.net-payable-right .net-amount { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.net-payable-right .amount-words { font-size: 12px; color: #666; }
+.amount-words-label { color: #888; }
+
+/* Buttons */
+.btn-row { display: flex; justify-content: center; gap: 16px; margin-top: 28px; }
+.btn-generate { background: #e05c41; color: #fff; border: none; padding: 11px 32px; font-size: 14px; font-weight: 600; border-radius: 4px; cursor: pointer; }
+.btn-generate:hover { background: #c94e35; }
+.btn-reset { background: #fff; color: #333; border: 1.5px solid #ccc; padding: 11px 28px; font-size: 14px; font-weight: 500; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.btn-reset:hover { border-color: #999; }
+.reset-icon { display: inline-block; font-size: 15px; }
+
+</style>
+</head>
+<body>
+<div class="page-wrap">
+  <div class="card">
+
+    <!-- Header -->
+    <div class="header-row">
+      <div class="logo-area">
+        <div style="position:relative;display:inline-block">
+          <div class="logo-upload-box" id="logoBox" onclick="document.getElementById('logoInput').click()">
+            <span class="upload-icon" id="uploadIcon">&#8679;</span>
+            <span class="upload-label" id="uploadLabel">Upload</span>
+            <img class="logo-preview" id="logoPreview" style="display:none" alt="Logo">
+          </div>
+          <button id="logoRemoveBtn" onclick="removeLogo(event)" style="display:none;position:absolute;top:-8px;right:-8px;background:#e05c41;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;line-height:1;padding:0">&#10005;</button>
+        </div>
+        <div class="logo-info">
+          <p>Upload Logo</p>
+          <small>240 x 240 pixels @ 72 DPI,<br>Maximum size of 1MB.</small>
+        </div>
+      </div>
+      <input type="file" id="logoInput" accept="image/*">
+      <div class="payslip-month-block">
+        <div class="month-label">Payslip For the Month</div>
+        <div class="month-display month-input-wrap">
+          <span id="monthDisplay">April 2026</span>
+          <input type="month" id="payPeriodHeader" value="2026-04" oninput="updateMonthDisplay()">
+        </div>
+        <div style="margin-top:10px;text-align:right">
+          <select id="currencySelect" style="border:none;border-bottom:1px solid #ccc;outline:none;font-size:13px;color:#333;padding:3px 2px;background:transparent;cursor:pointer">
+            <option value="AED">AED – UAE Dirham</option>
+            <option value="USD" selected>USD – US Dollar</option>
+            <option value="EUR">EUR – Euro</option>
+            <option value="GBP">GBP – British Pound</option>
+            <option value="INR">INR – Indian Rupee</option>
+            <option value="SAR">SAR – Saudi Riyal</option>
+            <option value="QAR">QAR – Qatari Riyal</option>
+            <option value="BHD">BHD – Bahraini Dinar</option>
+            <option value="KWD">KWD – Kuwaiti Dinar</option>
+            <option value="OMR">OMR – Omani Rial</option>
+            <option value="SGD">SGD – Singapore Dollar</option>
+            <option value="CAD">CAD – Canadian Dollar</option>
+            <option value="AUD">AUD – Australian Dollar</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Company Info -->
+    <div class="company-section">
+      <input class="field-underline" id="companyName" type="text" placeholder="Company Name*" required>
+      <textarea class="field-underline" id="companyAddr" placeholder="Company Address" rows="2" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+    </div>
+
+    <!-- Employee Pay Summary -->
+    <div class="emp-summary">
+      <div class="section-header">Employee Pay Summary <span class="req">*</span></div>
+      <div class="emp-grid">
+        <!-- Row 1 -->
+        <div class="emp-field-row">
+          <span class="emp-field-label">Employee Name</span>
+          <span class="emp-field-colon">:</span>
+          <input class="emp-field-value" id="empName" type="text" placeholder="Eg: Meera Krishnan">
+        </div>
+        <div class="emp-field-row">
+          <span class="emp-field-label">Employee ID</span>
+          <span class="emp-field-colon">:</span>
+          <input class="emp-field-value" id="empId" type="text" placeholder="Eg: 1234">
+        </div>
+        <!-- Row 2 -->
+        <div class="emp-field-row">
+          <span class="emp-field-label">Pay Period</span>
+          <span class="emp-field-colon">:</span>
+          <input class="emp-field-value bold-val" id="empPayPeriod" type="month" value="2026-04" oninput="syncPayPeriod()">
+        </div>
+        <div class="emp-field-row">
+          <span class="emp-field-label">Paid Days</span>
+          <span class="emp-field-colon">:</span>
+          <input class="emp-field-value" id="paidDays" type="text" placeholder="Eg: 22">
+        </div>
+        <!-- Row 3 -->
+        <div class="emp-field-row">
+          <span class="emp-field-label">Loss of Pay Days</span>
+          <span class="emp-field-colon">:</span>
+          <input class="emp-field-value" id="lopDays" type="number" value="0">
+        </div>
+        <div class="emp-field-row">
+          <span class="emp-field-label">Pay Date</span>
+          <span class="emp-field-colon">:</span>
+          <input class="emp-field-value bold-val" id="payDate" type="date" value="2026-04-01">
+        </div>
+      </div>
+      <div id="customFieldsContainer"></div>
+      <button class="add-link" onclick="addCustomField()">
+        <span class="plus">+</span> Add another field
+      </button>
+    </div>
+
+    <!-- Income Details -->
+    <div class="income-section">
+      <div class="section-header">Income Details <span class="req">*</span></div>
+      <div class="income-table-wrap">
+        <div class="income-cols">
+          <!-- Earnings -->
+          <div class="income-col">
+            <div class="income-col-header"><span>Earnings</span><span>Amount</span></div>
+            <div id="earningsRows">
+              <div class="income-row">
+                <input class="earning-name" type="text" value="Basic">
+                <div style="display:flex;align-items:center;gap:4px">
+                  <input class="earning-amount" type="number" value="0" min="0" oninput="recalc()">
+                  <button class="del-btn" onclick="this.closest('.income-row').remove();recalc()">&#10005;</button>
+                </div>
+              </div>
+              <div class="income-row">
+                <input class="earning-name" type="text" value="Housing Allowance">
+                <div style="display:flex;align-items:center;gap:4px">
+                  <input class="earning-amount" type="number" value="0" min="0" oninput="recalc()">
+                  <button class="del-btn" onclick="this.closest('.income-row').remove();recalc()">&#10005;</button>
+                </div>
+              </div>
+            </div>
+            <div class="add-row">
+              <button class="add-link" onclick="addEarning()"><span class="plus">+</span> Add Earnings</button>
+            </div>
+            <div class="income-total-row">
+              <span>Gross Earnings</span>
+              <span id="grossEarningsDisplay">USD 0</span>
+            </div>
+          </div>
+          <!-- Deductions -->
+          <div class="income-col">
+            <div class="income-col-header"><span>Deductions</span><span>Amount</span></div>
+            <div id="deductionsRows"></div>
+            <div class="add-row">
+              <button class="add-link" onclick="addDeduction()"><span class="plus">+</span> Add Deductions</button>
+            </div>
+            <div class="income-total-row">
+              <span>Total Deductions</span>
+              <span id="totalDeductionsDisplay">USD 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Net Payable -->
+    <div class="net-payable-section">
+      <div class="net-payable-left">
+        <div class="net-title">Total Net Payable</div>
+        <div class="net-sub">Gross Earnings - Total Deductions</div>
+      </div>
+      <div class="net-payable-right">
+        <div class="net-amount" id="netPayDisplay">USD 0</div>
+        <div class="amount-words"><span class="amount-words-label">Amount in words : </span><span id="amountInWords"></span></div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn-generate" onclick="generatePayslip()">Generate Payslip</button>
+      <button class="btn-reset" onclick="resetForm()"><span class="reset-icon">&#8635;</span> Reset</button>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /page-wrap -->
+
+
+<script>
+// ── Month display ──────────────────────────────────────────────
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function formatMonth(val) {
+  if (!val) return '';
+  const [y, m] = val.split('-');
+  return MONTHS[parseInt(m,10)-1] + ' ' + y;
+}
+function updateMonthDisplay() {
+  const v = document.getElementById('payPeriodHeader').value;
+  document.getElementById('monthDisplay').textContent = formatMonth(v) || 'Select Month';
+  document.getElementById('empPayPeriod').value = v;
+}
+function syncPayPeriod() {
+  const v = document.getElementById('empPayPeriod').value;
+  document.getElementById('payPeriodHeader').value = v;
+  document.getElementById('monthDisplay').textContent = formatMonth(v) || 'Select Month';
+}
+
+// ── Logo upload ────────────────────────────────────────────────
+document.getElementById('logoInput').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  if (file.size > 1048576) { alert('File size must be under 1MB'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('logoPreview').src = e.target.result;
+    document.getElementById('logoPreview').style.display = 'block';
+    document.getElementById('uploadIcon').style.display = 'none';
+    document.getElementById('uploadLabel').style.display = 'none';
+    document.getElementById('logoRemoveBtn').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+function removeLogo(e) {
+  e.stopPropagation();
+  document.getElementById('logoPreview').style.display = 'none';
+  document.getElementById('logoPreview').src = '';
+  document.getElementById('uploadIcon').style.display = '';
+  document.getElementById('uploadLabel').style.display = '';
+  document.getElementById('logoRemoveBtn').style.display = 'none';
+  document.getElementById('logoInput').value = '';
+}
+
+// ── Dynamic rows ───────────────────────────────────────────────
+function addEarning() {
+  const container = document.getElementById('earningsRows');
+  const row = document.createElement('div');
+  row.className = 'income-row';
+  row.innerHTML = `
+    <input class="earning-name" type="text" placeholder="Earning name" value="">
+    <div style="display:flex;align-items:center;gap:4px">
+      <input class="earning-amount" type="number" value="0" min="0" oninput="recalc()">
+      <button class="del-btn" onclick="this.closest('.income-row').remove();recalc()">&#10005;</button>
+    </div>`;
+  container.appendChild(row);
+}
+
+function addDeduction() {
+  const container = document.getElementById('deductionsRows');
+  const row = document.createElement('div');
+  row.className = 'income-row';
+  row.innerHTML = `
+    <input class="earning-name" type="text" placeholder="Deduction name" value="">
+    <div style="display:flex;align-items:center;gap:4px">
+      <input class="earning-amount" type="number" value="0" min="0" oninput="recalc()">
+      <button class="del-btn" onclick="this.closest('.income-row').remove();recalc()">&#10005;</button>
+    </div>`;
+  container.appendChild(row);
+}
+
+function addCustomField() {
+  const container = document.getElementById('customFieldsContainer');
+  const row = document.createElement('div');
+  row.className = 'custom-field-row';
+  row.innerHTML = `
+    <input class="cf-label" type="text" placeholder="Field name">
+    <span style="margin:0 8px;color:#555">:</span>
+    <input class="cf-value" type="text" placeholder="Value">
+    <button class="del-btn" onclick="this.closest('.custom-field-row').remove()">&#10005;</button>`;
+  container.appendChild(row);
+}
+
+// ── Currency ───────────────────────────────────────────────────
+function currencyCode() {
+  return document.getElementById('currencySelect').value || 'AED';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('currencySelect').addEventListener('change', recalc);
+});
+
+// ── Calculations ───────────────────────────────────────────────
+function getSum(selector) {
+  return Array.from(document.querySelectorAll(selector))
+    .reduce((s, el) => s + (parseFloat(el.value) || 0), 0);
+}
+function recalc() {
+  const cur   = currencyCode();
+  const gross = getSum('#earningsRows .earning-amount');
+  const ded   = getSum('#deductionsRows .earning-amount');
+  const net   = gross - ded;
+  document.getElementById('grossEarningsDisplay').textContent = cur + ' ' + gross.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
+  document.getElementById('totalDeductionsDisplay').textContent = cur + ' ' + ded.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
+  document.getElementById('netPayDisplay').textContent = cur + ' ' + net.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
+  document.getElementById('amountInWords').textContent = net > 0 ? numberToWords(net) + ' ' + cur : '';
+}
+
+// ── Number to words ────────────────────────────────────────────
+function numberToWords(n) {
+  if (n === 0) return 'Zero';
+  const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine',
+    'Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function words(num) {
+    if (num === 0) return '';
+    if (num < 20) return ones[num] + ' ';
+    if (num < 100) return tens[Math.floor(num/10)] + (num%10 ? ' ' + ones[num%10] : '') + ' ';
+    if (num < 1000) return ones[Math.floor(num/100)] + ' Hundred ' + words(num%100);
+    if (num < 100000) return words(Math.floor(num/1000)) + 'Thousand ' + words(num%1000);
+    if (num < 10000000) return words(Math.floor(num/100000)) + 'Lakh ' + words(num%100000);
+    return words(Math.floor(num/10000000)) + 'Crore ' + words(num%10000000);
+  }
+  const intPart = Math.floor(Math.abs(n));
+  const decPart = Math.round((Math.abs(n) - intPart) * 100);
+  let result = words(intPart).trim();
+  if (decPart > 0) result += ' and ' + words(decPart).trim() + ' Fils';
+  return result;
+}
+
+// ── Reset ──────────────────────────────────────────────────────
+function resetForm() {
+  document.getElementById('companyName').value = '';
+  document.getElementById('companyAddr').value = '';
+  document.getElementById('empName').value = '';
+  document.getElementById('empId').value = '';
+  document.getElementById('empPayPeriod').value = '2026-04';
+  document.getElementById('payPeriodHeader').value = '2026-04';
+  document.getElementById('monthDisplay').textContent = 'April 2026';
+  document.getElementById('paidDays').value = '';
+  document.getElementById('lopDays').value = '0';
+  document.getElementById('payDate').value = '2026-04-01';
+  document.getElementById('customFieldsContainer').innerHTML = '';
+  // Reset earnings to defaults
+  const er = document.getElementById('earningsRows');
+  er.innerHTML = `
+    <div class="income-row">
+      <input class="earning-name" type="text" value="Basic">
+      <div style="display:flex;align-items:center;gap:4px">
+        <input class="earning-amount" type="number" value="0" min="0" oninput="recalc()">
+        <button class="del-btn" onclick="this.closest('.income-row').remove();recalc()">&#10005;</button>
+      </div>
+    </div>
+    <div class="income-row">
+      <input class="earning-name" type="text" value="Housing Allowance">
+      <div style="display:flex;align-items:center;gap:4px">
+        <input class="earning-amount" type="number" value="0" min="0" oninput="recalc()">
+        <button class="del-btn" onclick="this.closest('.income-row').remove();recalc()">&#10005;</button>
+      </div>
+    </div>`;
+  document.getElementById('deductionsRows').innerHTML = '';
+  removeLogo({stopPropagation:()=>{}});
+  recalc();
+}
+
+// ── PDF generation (print-window approach) ────────────────────
+function formatDate(val) {
+  if (!val) return '';
+  const d = new Date(val + 'T00:00:00');
+  return d.toLocaleDateString('en-AE', {day:'2-digit', month:'short', year:'numeric'});
+}
+
+function fmt(n) { return n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function buildIncomeRows(earnings, deductions, cur) {
+  const c = cur || currencyCode();
+  const max = Math.max(earnings.length, deductions.length, 1);
+  let html = '';
+  for (let i = 0; i < max; i++) {
+    const e = earnings[i];
+    const d = deductions[i];
+    html += `<tr>
+      <td>${e ? escHtml(e.name) : ''}</td>
+      <td class="amt">${e ? c + ' ' + fmt(e.amount) : ''}</td>
+      <td class="col-div">${d ? escHtml(d.name) : ''}</td>
+      <td class="amt">${d ? c + ' ' + fmt(d.amount) : ''}</td>
+    </tr>`;
+  }
+  return html;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function generatePayslip() {
+  const compName = document.getElementById('companyName').value.trim();
+  if (!compName) { alert('Please enter Company Name'); return; }
+
+  const cur      = currencyCode();
+  const logoSrc  = document.getElementById('logoPreview').src;
+  const logoVis  = document.getElementById('logoPreview').style.display !== 'none';
+  const period   = document.getElementById('payPeriodHeader').value;
+  const addrRaw  = document.getElementById('companyAddr').value.trim();
+  const empName  = document.getElementById('empName').value.trim();
+  const empId    = document.getElementById('empId').value.trim();
+  const payPeriod= document.getElementById('empPayPeriod').value;
+  const paidDays = document.getElementById('paidDays').value.trim();
+  const lopDays  = document.getElementById('lopDays').value.trim();
+  const payDate  = document.getElementById('payDate').value;
+
+  const earningRows = Array.from(document.getElementById('earningsRows').querySelectorAll('.income-row'));
+  const earnings = earningRows.map(r => ({
+    name: r.querySelector('.earning-name').value,
+    amount: parseFloat(r.querySelector('.earning-amount').value) || 0
+  }));
+  const gross = earnings.reduce((s, e) => s + e.amount, 0);
+
+  const dedRows = Array.from(document.getElementById('deductionsRows').querySelectorAll('.income-row'));
+  const deductions = dedRows.map(r => ({
+    name: r.querySelector('.earning-name').value,
+    amount: parseFloat(r.querySelector('.earning-amount').value) || 0
+  }));
+  const totalDed = deductions.reduce((s, d) => s + d.amount, 0);
+  const net = gross - totalDed;
+
+  const customFields = Array.from(document.getElementById('customFieldsContainer').querySelectorAll('.custom-field-row')).map(r => ({
+    label: r.querySelector('.cf-label').value,
+    value: r.querySelector('.cf-value').value
+  }));
+
+  const addrLines = addrRaw.replace(/\n/g,'<br>');
+  const logoHTML = logoVis ? `<img src="${logoSrc}" style="max-width:100px;max-height:60px;object-fit:contain;display:block">` : '';
+  const customEmpHTML = customFields.map(f => `
+    <tr><td class="elbl">${escHtml(f.label)}</td><td class="ecol">:</td><td class="eval">${escHtml(f.value)}</td></tr>`).join('');
+
+  // Format pay date as DD/MM/YYYY
+  function fmtDateSlash(val) {
+    if (!val) return '';
+    const [y,m,d] = val.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>Payslip - ${escHtml(empName)} - ${formatMonth(period)}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #1a1a1a; background: #fff; padding: 36px 44px; width: 800px; }
+  /* Header */
+  .hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .hdr-left { display: flex; align-items: flex-start; gap: 14px; }
+  .co-name { font-size: 22px; font-weight: 700; color: #0d0d0d; letter-spacing: -0.2px; }
+  .co-addr { font-size: 12px; color: #777; margin-top: 3px; line-height: 1.6; }
+  .hdr-right { text-align: right; }
+  .month-lbl { font-size: 12px; color: #999; font-weight: 400; }
+  .month-val { font-size: 18px; font-weight: 700; color: #0d0d0d; }
+  .hdr-divider { border: none; border-top: 1.5px solid #e0e0e0; margin: 14px 0 18px; }
+  /* Employee summary */
+  .emp-section { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; gap: 24px; }
+  .emp-left { flex: 1; }
+  .emp-section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; color: #777; margin-bottom: 12px; }
+  .emp-table { border-collapse: collapse; }
+  .emp-table td { padding: 5px 0; font-size: 13px; vertical-align: top; }
+  .emp-table td.elbl { color: #aaa; width: 120px; font-weight: 400; }
+  .emp-table td.ecol { color: #aaa; padding: 5px 10px; }
+  .emp-table td.eval { color: #111; font-weight: 400; }
+  /* Net pay badge */
+  .net-badge { border: 1.5px solid #c8e6c9; border-radius: 10px; overflow: hidden; min-width: 260px; }
+  .net-badge-top { background: #f1faf1; padding: 14px 18px 12px; border-left: 4px solid #4caf50; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .net-badge-amount { font-size: 26px; font-weight: 700; color: #0d0d0d; white-space: nowrap; letter-spacing: -0.3px; }
+  .net-badge-label { font-size: 12px; color: #888; margin-top: 3px; font-weight: 400; }
+  .net-badge-divider { border: none; border-top: 1.5px dashed #c8e6c9; margin: 0; }
+  .net-badge-bottom { padding: 10px 18px; background: #fff; }
+  .net-badge-row { display: flex; align-items: center; font-size: 12.5px; padding: 3px 0; }
+  .net-badge-row .k { color: #aaa; width: 75px; flex-shrink: 0; font-weight: 400; }
+  .net-badge-row .ecol { color: #aaa; width: 24px; text-align: center; flex-shrink: 0; }
+  .net-badge-row .v { flex: 1; text-align: right; color: #111; font-weight: 500; }
+  /* Income table */
+  .income-wrap { border: 1.5px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 18px; }
+  .income-tbl { width: 100%; border-collapse: collapse; }
+  .income-tbl th { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #1a1a1a; padding: 10px 16px; background: #fff; text-transform: uppercase; border-bottom: 1.5px dashed #ddd; text-align: left; }
+  .income-tbl th.amt { text-align: right; }
+  .income-tbl td { padding: 11px 16px; font-size: 13px; color: #333; border: none; }
+  .income-tbl td.amt { text-align: right; font-weight: 600; white-space: nowrap; }
+  .income-tbl tr.foot td { font-weight: 700; font-size: 13px; border-top: 1.5px solid #ddd; border-bottom: none; background: #f7f7f7; padding: 10px 16px; }
+  .income-tbl tr.foot td.amt { text-align: right; white-space: nowrap; }
+  .income-tbl .col-div { border-left: none; }
+  /* Total Net Payable */
+  .tnp-wrap { border: 1.5px solid #e0e0e0; border-radius: 8px; overflow: hidden; display: flex; margin-bottom: 14px; }
+  .tnp-left { flex: 1; padding: 14px 18px; background: #fff; }
+  .tnp-title { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; color: #0d0d0d; }
+  .tnp-sub { font-size: 11.5px; color: #999; font-weight: 400; }
+  .tnp-right { background: #f1faf1; padding: 14px 20px; display: flex; align-items: center; border-left: 1.5px solid #c8e6c9; min-width: 180px; justify-content: flex-end; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tnp-amount { font-size: 16px; font-weight: 700; color: #0d0d0d; white-space: nowrap; letter-spacing: -0.2px; }
+  /* Amount in words */
+  .words-row { text-align: right; font-size: 12px; color: #555; margin-bottom: 20px; white-space: normal; word-break: break-word; font-weight: 400; }
+  .words-row .wlbl { color: #aaa; }
+  /* Footer */
+  .footer-div { border: none; border-top: 1.5px solid #e0e0e0; margin-top: 24px; }
+  .footer-txt { text-align: center; font-size: 12px; color: #bbb; margin-top: 12px; font-weight: 400; }
+  @media print {
+    body { padding: 0; width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 12mm 14mm; size: A4; }
+  }
+</style>
+</head><body>
+<!-- Header -->
+<div class="hdr">
+  <div class="hdr-left">
+    ${logoHTML ? `<div>${logoHTML}</div>` : ''}
+    <div>
+      <div class="co-name">${escHtml(compName)}</div>
+      <div class="co-addr">${addrLines}</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="month-lbl">Payslip For the Month</div>
+    <div class="month-val">${formatMonth(period)}</div>
+  </div>
+</div>
+<hr class="hdr-divider">
+
+<!-- Employee Summary + Net Pay Badge -->
+<div class="emp-section">
+  <div class="emp-left">
+    <div class="emp-section-title">EMPLOYEE SUMMARY</div>
+    <table class="emp-table">
+      <tr><td class="elbl">Employee Name</td><td class="ecol">:</td><td class="eval">${escHtml(empName)}</td></tr>
+      <tr><td class="elbl">Employee ID</td><td class="ecol">:</td><td class="eval">${escHtml(empId)}</td></tr>
+      <tr><td class="elbl">Pay Period</td><td class="ecol">:</td><td class="eval">${formatMonth(payPeriod)}</td></tr>
+      <tr><td class="elbl">Pay Date</td><td class="ecol">:</td><td class="eval">${fmtDateSlash(payDate)}</td></tr>
+      ${customEmpHTML}
+    </table>
+  </div>
+  <div class="net-badge">
+    <div class="net-badge-top">
+      <div class="net-badge-amount">${cur} ${fmt(net)}</div>
+      <div class="net-badge-label">Total Net Pay</div>
+    </div>
+    <hr class="net-badge-divider">
+    <div class="net-badge-bottom">
+      <div class="net-badge-row"><span class="k">Paid Days</span><span class="ecol">:</span><span class="v">${escHtml(paidDays)}</span></div>
+      <div class="net-badge-row"><span class="k">LOP Days</span><span class="ecol">:</span><span class="v">${escHtml(lopDays)}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Earnings & Deductions -->
+<div class="income-wrap">
+  <table class="income-tbl">
+    <thead>
+      <tr>
+        <th style="width:32%">EARNINGS</th>
+        <th class="amt" style="width:18%">AMOUNT</th>
+        <th class="col-div" style="width:32%">DEDUCTIONS</th>
+        <th class="amt" style="width:18%">AMOUNT</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${buildIncomeRows(earnings, deductions, cur)}
+      <tr class="foot">
+        <td>Gross Earnings</td>
+        <td class="amt">${cur} ${fmt(gross)}</td>
+        <td class="col-div">Total Deductions</td>
+        <td class="amt">${cur} ${fmt(totalDed)}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Total Net Payable -->
+<div class="tnp-wrap">
+  <div class="tnp-left">
+    <div class="tnp-title">Total Net Payable</div>
+    <div class="tnp-sub">Gross Earnings - Total Deductions</div>
+  </div>
+  <div class="tnp-right">
+    <div class="tnp-amount">${cur} ${fmt(net)}</div>
+  </div>
+</div>
+
+<!-- Amount in Words -->
+<div class="words-row"><span class="wlbl">Amount In Words : </span>${net > 0 ? cur + ' ' + escHtml(numberToWords(net)) : ''}</div>
+
+<!-- Footer -->
+<hr class="footer-div">
+<div class="footer-txt">-- This is a system-generated document. --</div>
+
+<script>window.onload = function(){ window.print(); }<\/script>
+</body></html>`;
+
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if (!w) { alert('Please allow pop-ups for this page to generate the payslip.'); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+</script>
+</body>
+</html>
