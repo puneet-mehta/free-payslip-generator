@@ -252,6 +252,12 @@ textarea.field-underline { resize: none; overflow: hidden; line-height: 1.5; min
       </div>
     </div>
 
+    <!-- Note -->
+    <div class="note-section" style="margin-bottom:28px">
+      <div class="section-header">Note</div>
+      <textarea class="field-underline" id="payslipNote" placeholder="Optional note to display at the bottom of the payslip" rows="2" style="width:100%;resize:vertical;min-height:50px" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+    </div>
+
     <!-- Buttons -->
     <div class="btn-row">
       <button class="btn-generate" onclick="generatePayslip()">Generate Payslip</button>
@@ -423,6 +429,7 @@ function resetForm() {
       </div>
     </div>`;
   document.getElementById('deductionsRows').innerHTML = '';
+  document.getElementById('payslipNote').value = '';
   removeLogo({stopPropagation:()=>{}});
   recalc();
 }
@@ -472,6 +479,7 @@ function generatePayslip() {
   const paidDays = document.getElementById('paidDays').value.trim();
   const lopDays  = document.getElementById('lopDays').value.trim();
   const payDate  = document.getElementById('payDate').value;
+  const note     = document.getElementById('payslipNote').value.trim();
 
   const earningRows = Array.from(document.getElementById('earningsRows').querySelectorAll('.income-row'));
   const earnings = earningRows.map(r => ({
@@ -560,6 +568,10 @@ function generatePayslip() {
   /* Amount in words */
   .words-row { text-align: right; font-size: 12px; color: #555; margin-bottom: 20px; white-space: normal; word-break: break-word; font-weight: 400; }
   .words-row .wlbl { color: #aaa; }
+  /* Note */
+  .note-wrap { margin-top: 18px; padding: 12px 16px; border: 1.5px solid #e0e0e0; border-radius: 8px; background: #fafafa; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .note-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #777; margin-bottom: 6px; }
+  .note-text { font-size: 12.5px; color: #333; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
   /* Footer */
   .footer-div { border: none; border-top: 1.5px solid #e0e0e0; margin-top: 24px; }
   .footer-txt { text-align: center; font-size: 12px; color: #bbb; margin-top: 12px; font-weight: 400; }
@@ -647,6 +659,12 @@ function generatePayslip() {
 
 <!-- Amount in Words -->
 <div class="words-row"><span class="wlbl">Amount In Words : </span>${net > 0 ? cur + ' ' + escHtml(numberToWords(net)) : ''}</div>
+
+${note ? `<!-- Note -->
+<div class="note-wrap">
+  <div class="note-label">Note</div>
+  <div class="note-text">${escHtml(note)}</div>
+</div>` : ''}
 
 <!-- Footer -->
 <hr class="footer-div">
